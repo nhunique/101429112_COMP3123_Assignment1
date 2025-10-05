@@ -3,6 +3,7 @@ const path = require('path');
 
 const app = express();
 const userRouter = require('./routes/user');
+const userRouter = require('./routes/employees');
 
 const { error } = require('console');
 
@@ -13,7 +14,6 @@ app.use('/api/v1/user', userRouter);
 
 /*
 - Create new html file name home.html 
-- add <h1> tag with message "Welcome to ExpressJs Tutorial"
 - Return home.html page to client
 */
 app.get('/home', (req,res) => {
