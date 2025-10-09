@@ -1,11 +1,12 @@
 const express = require('express');
-const routerUser = express.Router();
+const routerUser = express.Router
+
 const path = require('path');
 const fs = require('fs');
 const filePath = path.join(__dirname, '../user.json'); 
 
-
 //Add middleware
+routerUser.use(express.json());
 routerUser.use(express.json());
 
 /*

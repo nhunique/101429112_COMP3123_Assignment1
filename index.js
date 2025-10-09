@@ -11,6 +11,8 @@ const { error } = require('console');
 
 // Add User Router
 app.use('/api/v1/user', userRouter);
+app.use('/api/v1/emp', userRouter);
+
 
 /*
 - Create new html file name home.html 
