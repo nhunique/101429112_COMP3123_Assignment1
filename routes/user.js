@@ -1,92 +1,104 @@
-const express = require('express');
-const routerUser = express.Router
+const express = require("express");
+const routerUser = express.Router();
+const bcrypt = require("bcrypt");
+const User = require("../models/user"); 
 
-const path = require('path');
-const fs = require('fs');
-const filePath = path.join(__dirname, '../user.json'); 
-
-//Add middleware
-routerUser.use(express.json());
+// Middleware to parse JSON
 routerUser.use(express.json());
 
-/*
-- Return all details from user.json file to client as JSON format
-*/
-routerUser.get('/profile', (req,res) => {
-    fs.readFile(filePath, 'utf8', (err, data) => {
-    if (err) {
-      console.error('Error reading user.json:', err);
+/**
+ * @route   POST /api/v1/user/signup
+ * @desc    Create a new user
+ * @access  Public
+ */
+routerUser.post("/signup", async (req, res) => {
+  try {
+    const { username, email, password } = req.body;
+
+    // validation
+    if (!username || !email || !password) {
+      return res.status(400).json({ status: false, message: "All fields are required" });
     }
 
-    const user = JSON.parse(data);
-    res.json(user);
+    // Check if user already exists
+    const existingUser = await User.findOne({
+      $or: [{ username }, { email }],
     });
-});
-
-
-
-/*
-- Modify /login router to accept username and password as JSON body parameter
-- Read data from user.json file
-- If username and  passsword is valid then send resonse as below 
-    {
-        status: true,
-        message: "User Is valid"
-    }
-- If username is invalid then send response as below 
-    {
-        status: false,
-        message: "User Name is invalid"
-    }
-- If passsword is invalid then send response as below 
-    {
-        status: false,
-        message: "Password is invalid"
-    }
-*/
-routerUser.post('/login', (req,res) => {
-const { username, password } = req.body;
-
-  // Read user data from file
-  fs.readFile(filePath, 'utf8', (err, data) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).send({ status: false, message: 'Server Error' });
+    if (existingUser) {
+      return res.status(400).json({ status: false, message: "User already exists" });
     }
 
-    const user = JSON.parse(data);
+    // Hash password before saving
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Validate username
-    if (username !== user.username) {
-      return res.json({
-        status: false,
-        message: 'User Name is invalid'
-      });
-    }
+    // Create new user
+    const newUser = new User({
+      username,
+      email,
+      password: hashedPassword,
+      created_at: new Date(),
+    });
 
-    // Validate password
-    if (password !== user.password) {
-      return res.json({
-        status: false,
-        message: 'Password is invalid'
-      });
-    }
+    await newUser.save();
 
-    // If both are valid
-    res.json({
+    res.status(201).json({
       status: true,
-      message: 'User Is valid'
+      message: "User created successfully",
+      user: {
+        username: newUser.username,
+        email: newUser.email,
+      },
     });
-  });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ status: false, message: "Server Error" });
+  }
 });
 
-/*
-- Modify /logout route to accept username as parameter and display message
-    in HTML format like <b>${username} successfully logout.<b>
-*/
-routerUser.get('/logout/:username', (req, res) => {
-  const { username } = req.params; 
-  res.send(`<b>${username} successfully logout.</b>`);
+/**
+ * @route   POST /api/v1/user/login
+ * @desc    Login with username/email and password
+ * @access  Public
+ */
+routerUser.post("/login", async (req, res) => {
+  try {
+    const { username, email, password } = req.body;
+
+    // Must have either username or email
+    if ((!username && !email) || !password) {
+      return res.status(400).json({ status: false, message: "Missing credentials" });
+    }
+
+    // Find user by username or email
+    const user = await User.findOne({
+      $or: [{ username }, { email }],
+    });
+
+    if (!user) {
+      return res.status(400).json({ status: false, message: "User not found" });
+    }
+
+    // Compare password
+    const isMatch = await bcrypt.compare(password, user.password);
+
+    if (!isMatch) {
+      return res.status(400).json({ status: false, message: "Invalid password" });
+    }
+
+    res.status(200).json({
+      status: true,
+      message: "Login successful",
+      user: {
+        username: user.username,
+        email: user.email,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ status: false, message: "Server Error" });
+  }
 });
+
 
 module.exports = routerUser;
