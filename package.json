@@ -7,9 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon index.js"
   },
-  "engines": {
-    "node": "18.x"
-  },
+  "engines": { "node": "22.x" },
   "keywords": [],
   "author": "Pritesh Patel - Exercise Lab 05",
   "license": "ISC",
