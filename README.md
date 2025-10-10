@@ -7,10 +7,13 @@ Features include secure user authentication (with hashed passwords), employee CR
 🚀 Getting Started
 
 1️⃣ Clone the repository
-git clone https://github.com/yourusername/employee-user-api.git
-cd employee-user-api
+
+git clone https://github.com/nhunique/101429112_COMP3123_Assignment1.git
+
+cd 101429112_COMP3123_Assignment1
 
 2️⃣ Install dependencies
+
 npm install
 
 3️⃣ Create Environment Variables
@@ -22,20 +25,20 @@ touch .env
 
 Then open .env and add:
 
-# Server Port
 PORT=8081
 
-# MongoDB connection string
 DB_CONNECTION_STRING=mongodb+srv://admin:admin@cluster0.md0sx7e.mongodb.net/comp3123_assigment1?retryWrites=true&w=majority&appName=Cluster0
 
 
 
-
 4️⃣ Run the server
+
 Development mode (auto reload with nodemon)
+
 npm run dev
 
 Production mode
+
 npm start
 
 
@@ -43,34 +46,16 @@ If successful, the server will start at:
 
 http://localhost:8081/
 
-🧠 Project Structure
-├── models/
-│   ├── user.js
-│   └── employee.js
-├── routes/
-│   ├── user.js
-│   └── employees.js
-├── public/
-│   └── home.html
-├── index.js
-├── .env
-├── .gitignore
-├── package.json
-└── README.md
-└── vercel.json
+
+
 
 🧾 Available API Routes
-👤 User Routes
-Method	Endpoint	Description	Status
-POST	/api/v1/user/signup	Create new user (password is hashed)	201
-POST	/api/v1/user/login	Login using username/email + password	200
-🧍 Employee Routes
-Method	Endpoint	Description	Status
-GET	/api/v1/emp/employees	Get all employees	200
-POST	/api/v1/emp/employees	Create a new employee	201
-GET	/api/v1/emp/employees/:eid	Get an employee by ID	200
-PUT	/api/v1/emp/employees/:eid	Update an employee by ID	200
-DELETE	/api/v1/emp/employees?eid=xxx	Delete employee by ID (query param)	204
+
+<u>User Routes</u>
+<table> <thead> <tr> <th>Method</th> <th>Endpoint</th> <th>Description</th> <th>Status</th> </tr> </thead> <tbody> <tr> <td><code>POST</code></td> <td><code>/api/v1/user/signup</code></td> <td>Create new user (password is hashed)</td> <td>201</td> </tr> <tr> <td><code>POST</code></td> <td><code>/api/v1/user/login</code></td> <td>Login using username/email + password</td> <td>200</td> </tr> </tbody> </table>
+
+<u>Employee Routes</u>
+<table> <thead> <tr> <th>Method</th> <th>Endpoint</th> <th>Description</th> <th>Status</th> </tr> </thead> <tbody> <tr> <td><code>GET</code></td> <td><code>/api/v1/emp/employees</code></td> <td>Get all employees</td> <td>200</td> </tr> <tr> <td><code>POST</code></td> <td><code>/api/v1/emp/employees</code></td> <td>Create a new employee</td> <td>201</td> </tr> <tr> <td><code>GET</code></td> <td><code>/api/v1/emp/employees/:eid</code></td> <td>Get an employee by ID</td> <td>200</td> </tr> <tr> <td><code>PUT</code></td> <td><code>/api/v1/emp/employees/:eid</code></td> <td>Update an employee by ID</td> <td>200</td> </tr> <tr> <td><code>DELETE</code></td> <td><code>/api/v1/emp/employees?eid=xxx</code></td> <td>Delete employee by ID (query param)</td> <td>204</td> </tr> </tbody> </table>
 
 🧰 Tech Stack
 
