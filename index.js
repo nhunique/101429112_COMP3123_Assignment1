@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 const express = require("express");
 const path = require("path");
 const mongoose = require("mongoose");
@@ -12,11 +14,13 @@ const empRouter = require("./routes/employees");
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// MongoDB connection
-const DB_CONNECTION_STRING =
-  process.env.DB_CONNECTION_STRING ||
-  "mongodb+srv://admin:admin@cluster0.md0sx7e.mongodb.net/comp3123_assigment1?retryWrites=true&w=majority&appName=Cluster0";
 
+// Environment variables
+const PORT = process.env.PORT || 8081;
+const DB_CONNECTION_STRING = process.env.DB_CONNECTION_STRING;
+
+
+// MongoDB connection
 mongoose
   .connect(DB_CONNECTION_STRING)
   .then(() => console.log("✅ MongoDB connected successfully"))
@@ -44,7 +48,6 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-const PORT = process.env.PORT || 8081;
 app.listen(PORT, () => {
   console.log(`🚀 Web Server is listening at port ${PORT}`);
 });
