@@ -18,10 +18,7 @@ const DB_CONNECTION_STRING =
   "mongodb+srv://admin:admin@cluster0.md0sx7e.mongodb.net/COMP3123_Assigmnent01?retryWrites=true&w=majority&appName=Cluster0";
 
 mongoose
-  .connect(DB_CONNECTION_STRING, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
+  .connect(DB_CONNECTION_STRING)
   .then(() => console.log("✅ MongoDB connected successfully"))
   .catch((err) => console.error("❌ MongoDB connection error:", err));
 
