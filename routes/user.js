@@ -1,7 +1,7 @@
 const express = require("express");
 const routerUser = express.Router();
 const bcrypt = require("bcrypt");
-const User = require("../models/user"); 
+const UserModel = require("../models/user"); 
 
 // Middleware to parse JSON
 routerUser.use(express.json());
@@ -21,7 +21,7 @@ routerUser.post("/signup", async (req, res) => {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({
+    const existingUser = await UserModel.findOne({
       $or: [{ username }, { email }],
     });
     if (existingUser) {
@@ -33,7 +33,7 @@ routerUser.post("/signup", async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // Create new user
-    const newUser = new User({
+    const newUser = new UserModel({
       username,
       email,
       password: hashedPassword,
@@ -43,11 +43,11 @@ routerUser.post("/signup", async (req, res) => {
     await newUser.save();
 
     res.status(201).json({
-      status: true,
       message: "User created successfully",
-      user: {
-        username: newUser.username,
-        email: newUser.email,
+       user: {
+        user_id: user._id,
+        username: user.username,
+        email: user.email,
       },
     });
   } catch (err) {
@@ -71,7 +71,7 @@ routerUser.post("/login", async (req, res) => {
     }
 
     // Find user by username or email
-    const user = await User.findOne({
+    const user = await UserModel.findOne({
       $or: [{ username }, { email }],
     });
 
@@ -87,7 +87,6 @@ routerUser.post("/login", async (req, res) => {
     }
 
     res.status(200).json({
-      status: true,
       message: "Login successful",
       user: {
         username: user.username,

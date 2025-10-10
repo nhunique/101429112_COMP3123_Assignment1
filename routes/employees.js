@@ -42,7 +42,7 @@ routerEmp.post("/employees", async (req, res) => {
       department,
     } = req.body;
 
-    // Validation
+    // validation
     if (!first_name || !last_name || !email || !position || !salary || !date_of_joining) {
       return res.status(400).json({ status: false, message: "Missing required fields" });
     }

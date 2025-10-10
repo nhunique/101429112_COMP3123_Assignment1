@@ -6,7 +6,7 @@ const app = express();
 
 // Import routes
 const userRouter = require("./routes/user");
-const empRouter = require("./routes/employee");
+const empRouter = require("./routes/employees");
 
 // Middleware
 app.use(express.json());

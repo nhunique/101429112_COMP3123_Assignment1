@@ -26,19 +26,6 @@ const userSchema = new mongoose.Schema({
   updated_at: Date,
 });
 
-// 🔒 Hash password before saving
-userSchema.pre("save", async function (next) {
-  // only hash if password is new or modified
-  if (!this.isModified("password")) return next();
-
-  try {
-    const salt = await bcrypt.genSalt(10); // generate salt
-    this.password = await bcrypt.hash(this.password, salt); // hash password
-    next();
-  } catch (err) {
-    next(err);
-  }
-});
 
 // update timestamp automatically
 userSchema.pre("save", function (next) {

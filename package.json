@@ -14,7 +14,9 @@
   "author": "Pritesh Patel - Exercise Lab 05",
   "license": "ISC",
   "dependencies": {
-    "express": "^4.21.2"
+    "bcrypt": "^6.0.0",
+    "express": "^4.21.2",
+    "mongoose": "^8.19.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"
