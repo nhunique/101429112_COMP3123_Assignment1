@@ -1,42 +1,53 @@
-const express = require('express');
-const path = require('path');
+const express = require("express");
+const path = require("path");
+const mongoose = require("mongoose");
 
 const app = express();
-const userRouter = require('./routes/user');
-const userRouter = require('./routes/employees');
 
-const { error } = require('console');
+// Import routes
+const userRouter = require("./routes/user");
+const empRouter = require("./routes/employee");
 
+// Middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
+// MongoDB connection
+const DB_CONNECTION_STRING =
+  process.env.DB_CONNECTION_STRING ||
+  "mongodb+srv://admin:admin@cluster0.md0sx7e.mongodb.net/COMP3123_Assigmnent01?retryWrites=true&w=majority&appName=Cluster0";
 
-// Add User Router
-app.use('/api/v1/user', userRouter);
-app.use('/api/v1/emp', userRouter);
+mongoose
+  .connect(DB_CONNECTION_STRING, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  })
+  .then(() => console.log("✅ MongoDB connected successfully"))
+  .catch((err) => console.error("❌ MongoDB connection error:", err));
 
+// Routes
+app.use("/api/v1/user", userRouter);
+app.use("/api/v1/emp", empRouter);
 
-/*
-- Create new html file name home.html 
-- Return home.html page to client
-*/
-app.get('/home', (req,res) => {
-  res.sendFile(path.join(__dirname, 'public/home.html'));
-  //res.send('This is home router');
-});
-app.get('/error', (req, res, next) => {
-  const err = new Error('Something went wrong!');
-  next(err); // Pass the error to the error-handling middleware
-});
-
-
-/*
-Add error handling middleware to handle below error
-- Return 500 page with message "Server Error"
-*/
-app.use((err,req,res,next) => {
-  res.status(500).send('<h1>Server Error</h1>');
-  console.log(err.stack)
+// Default route
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public/home.html"));
 });
 
-app.listen(process.env.port || 8081);
+// Simulated error route
+app.get("/error", (req, res, next) => {
+  const err = new Error("Something went wrong!");
+  next(err); // Pass error to error-handling middleware
+});
 
-console.log('Web Server is listening at port '+ (process.env.port || 8081));
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).send("<h1>Server Error</h1>");
+});
+
+// Start server
+const PORT = process.env.PORT || 8081;
+app.listen(PORT, () => {
+  console.log(`🚀 Web Server is listening at port ${PORT}`);
+});
