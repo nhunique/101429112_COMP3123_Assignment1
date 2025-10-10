@@ -1,6 +1,6 @@
 const express = require("express");
 const { body, param, query, validationResult } = require("express-validator");
-const EmployeeModel = require("../models/EmployeeModel");
+const EmployeeModel = require("../models/employee");
 
 const routerEmployee = express.Router();
 
@@ -36,7 +36,8 @@ routerEmployee.get("/employees", async (req, res) => {
 routerEmployee.post(
   "/employees",
   [
-    body("name").notEmpty().withMessage("Name is required"),
+    body("first_name").notEmpty().withMessage("First name is required"),
+    body("last_name").notEmpty().withMessage("Last name is required"),
     body("position").notEmpty().withMessage("Position is required"),
     body("salary")
       .notEmpty().withMessage("Salary is required")
@@ -44,17 +45,20 @@ routerEmployee.post(
     body("date_of_joining")
       .optional()
       .isDate().withMessage("Invalid date format (expected YYYY-MM-DD)"),
+    body("department")
   ],
   handleValidationErrors,
   async (req, res) => {
     try {
-      const { name, position, salary, hireDate } = req.body;
+      const { first_name, last_name, position, salary, date_of_joining, department } = req.body;
 
       const newEmployee = new EmployeeModel({
-        name,
+        first_name,
+        last_name,
         position,
         salary,
-        hireDate,
+        date_of_joining,
+        department
       });
 
       await newEmployee.save();
@@ -104,10 +108,12 @@ routerEmployee.put(
   "/employees/:eid",
   [
     param("eid").isMongoId().withMessage("Invalid Employee ID"),
-    body("name").optional().notEmpty().withMessage("Name cannot be empty"),
-    body("position").optional().notEmpty().withMessage("Position cannot be empty"),
+    body("first_name").optional(),
+    body("last_name").optional(),
+    body("position").optional(),
     body("salary").optional().isNumeric().withMessage("Salary must be numeric"),
     body("date_of_joining").optional().isDate().withMessage("Invalid date format (expected YYYY-MM-DD)"),
+    body("department").optional()
   ],
   handleValidationErrors,
   async (req, res) => {
