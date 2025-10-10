@@ -15,7 +15,7 @@ app.use(express.urlencoded({ extended: true }));
 // MongoDB connection
 const DB_CONNECTION_STRING =
   process.env.DB_CONNECTION_STRING ||
-  "mongodb+srv://admin:admin@cluster0.md0sx7e.mongodb.net/COMP3123_Assigmnent01?retryWrites=true&w=majority&appName=Cluster0";
+  "mongodb+srv://admin:admin@cluster0.md0sx7e.mongodb.net/comp3123_assigment1?retryWrites=true&w=majority&appName=Cluster0";
 
 mongoose
   .connect(DB_CONNECTION_STRING)

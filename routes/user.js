@@ -1,103 +1,114 @@
 const express = require("express");
-const routerUser = express.Router();
+const { body, validationResult } = require("express-validator");
 const bcrypt = require("bcrypt");
-const UserModel = require("../models/user"); 
+const UserModel = require("../models/user");
 
-// Middleware to parse JSON
-routerUser.use(express.json());
-
-/**
- * @route   POST /api/v1/user/signup
- * @desc    Create a new user
- * @access  Public
- */
-routerUser.post("/signup", async (req, res) => {
-  try {
-    const { username, email, password } = req.body;
-
-    // validation
-    if (!username || !email || !password) {
-      return res.status(400).json({ status: false, message: "All fields are required" });
-    }
-
-    // Check if user already exists
-    const existingUser = await UserModel.findOne({
-      $or: [{ username }, { email }],
-    });
-    if (existingUser) {
-      return res.status(400).json({ status: false, message: "User already exists" });
-    }
-
-    // Hash password before saving
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
-    // Create new user
-    const newUser = new UserModel({
-      username,
-      email,
-      password: hashedPassword,
-      created_at: new Date(),
-    });
-
-    await newUser.save();
-
-    res.status(201).json({
-      message: "User created successfully",
-       user: {
-        user_id: user._id,
-        username: user.username,
-        email: user.email,
-      },
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ status: false, message: "Server Error" });
-  }
-});
+const routerUser = express.Router();
 
 /**
- * @route   POST /api/v1/user/login
- * @desc    Login with username/email and password
- * @access  Public
+ * Middleware to handle validation results
  */
-routerUser.post("/login", async (req, res) => {
-  try {
-    const { username, email, password } = req.body;
-
-    // Must have either username or email
-    if ((!username && !email) || !password) {
-      return res.status(400).json({ status: false, message: "Missing credentials" });
-    }
-
-    // Find user by username or email
-    const user = await UserModel.findOne({
-      $or: [{ username }, { email }],
-    });
-
-    if (!user) {
-      return res.status(400).json({ status: false, message: "User not found" });
-    }
-
-    // Compare password
-    const isMatch = await bcrypt.compare(password, user.password);
-
-    if (!isMatch) {
-      return res.status(400).json({ status: false, message: "Invalid password" });
-    }
-
-    res.status(200).json({
-      message: "Login successful",
-      user: {
-        username: user.username,
-        email: user.email,
-      },
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ status: false, message: "Server Error" });
+const handleValidationErrors = (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ status: false, errors: errors.array() });
   }
-});
+  next();
+};
+
+/**
+ *  Signup Route
+ */
+routerUser.post(
+  "/signup",
+  [
+    body("username").notEmpty().withMessage("Username is required"),
+    body("email")
+      .notEmpty().withMessage("Email is required")
+      .isEmail().withMessage("Invalid email format"),
+    body("password")
+      .notEmpty().withMessage("Password is required")
+      .isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
+  ],
+  handleValidationErrors,
+  async (req, res) => {
+    try {
+      const { username, email, password} = req.body;
+
+      // Check if email already exists
+      const existingUser = await UserModel.findOne({ email });
+      if (existingUser) {
+        return res.status(400).json({ status: false, message: "Email already registered" });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      const newUser = new UserModel({
+        username,
+        email,
+        password: hashedPassword
+      });
+
+      await newUser.save();
+
+      res.status(201).json({ status: true, message: "User registered successfully" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ status: false, message: "Server error" });
+    }
+  }
+);
+
+/**
+ * ✅ Login Route
+ */
+routerUser.post(
+  "/login",
+  [
+    body("email")
+      .optional()
+      .isEmail().withMessage("Invalid email format"),
+    body("username")
+      .optional()
+      .notEmpty().withMessage("Username is required if email is not provided"),
+    body("password")
+      .notEmpty().withMessage("Password is required"),
+  ],
+  handleValidationErrors,
+  async (req, res) => {
+    try {
+      const { username, email, password } = req.body;
+
+      // Find user by email or username
+      const user = await UserModel.findOne({
+        $or: [{ email }, { username }],
+      });
+
+      if (!user) {
+        return res.status(400).json({ status: false, message: "User not found" });
+      }
+
+      // Compare password
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return res.status(400).json({ status: false, message: "Invalid password" });
+      }
+
+      res.status(200).json({
+        status: true,
+        message: "Login successful",
+        user: {
+          username: user.username,
+          email: user.email,
+        },
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ status: false, message: "Server error" });
+    }
+  }
+);
 
 
 module.exports = routerUser;

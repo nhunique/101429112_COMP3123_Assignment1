@@ -1,24 +1,28 @@
 const express = require("express");
-const routerEmp = express.Router();
-const EmployeeModel = require("../models/employee"); 
+const { body, param, query, validationResult } = require("express-validator");
+const EmployeeModel = require("../models/EmployeeModel");
 
-// Middleware
-routerEmp.use(express.json());
+const routerEmployee = express.Router();
 
 /**
- * @route   GET /api/v1/emp/employees
- * @desc    List all employees
- * @status  200
+ * Helper middleware to handle validation results
  */
-routerEmp.get("/employees", async (req, res) => {
+const handleValidationErrors = (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ status: false, errors: errors.array() });
+  }
+  next();
+};
+
+/**
+ * GET /api/v1/emp/employees
+ * List all employees
+ */
+routerEmployee.get("/employees", async (req, res) => {
   try {
     const employees = await EmployeeModel.find();
-    res.status(200).json({
-      status: true,
-      message: "Employees fetched successfully",
-      count: employees.length,
-      data: employees,
-    });
+    res.status(200).json({ status: true, employees });
   } catch (err) {
     console.error(err);
     res.status(500).json({ status: false, message: "Server Error" });
@@ -26,135 +30,135 @@ routerEmp.get("/employees", async (req, res) => {
 });
 
 /**
- * @route   POST /api/v1/emp/employees
- * @desc    Create a new employee
- * @status  201
+ * POST /api/v1/emp/employees
+ * Create a new employee
  */
-routerEmp.post("/employees", async (req, res) => {
-  try {
-    const {
-      first_name,
-      last_name,
-      email,
-      position,
-      salary,
-      date_of_joining,
-      department,
-    } = req.body;
+routerEmployee.post(
+  "/employees",
+  [
+    body("name").notEmpty().withMessage("Name is required"),
+    body("position").notEmpty().withMessage("Position is required"),
+    body("salary")
+      .notEmpty().withMessage("Salary is required")
+      .isNumeric().withMessage("Salary must be numeric"),
+    body("date_of_joining")
+      .optional()
+      .isDate().withMessage("Invalid date format (expected YYYY-MM-DD)"),
+  ],
+  handleValidationErrors,
+  async (req, res) => {
+    try {
+      const { name, position, salary, hireDate } = req.body;
 
-    // validation
-    if (!first_name || !last_name || !email || !position || !salary || !date_of_joining) {
-      return res.status(400).json({ status: false, message: "Missing required fields" });
+      const newEmployee = new EmployeeModel({
+        name,
+        position,
+        salary,
+        hireDate,
+      });
+
+      await newEmployee.save();
+
+      res.status(201).json({
+        status: true,
+        message: "Employee created successfully",
+        employee: newEmployee,
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ status: false, message: "Server Error" });
     }
-
-    // Check if employee with same email exists
-    const existingEmployee = await EmployeeModel.findOne({ email });
-    if (existingEmployee) {
-      return res.status(400).json({ status: false, message: "Employee with this email already exists" });
-    }
-
-    const newEmployee = new EmployeeModel({
-      first_name,
-      last_name,
-      email,
-      position,
-      salary,
-      date_of_joining,
-      department,
-      created_at: new Date(),
-    });
-
-    await newEmployee.save();
-
-    res.status(201).json({
-      status: true,
-      message: "Employee created successfully",
-      data: newEmployee,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ status: false, message: "Server Error" });
   }
-});
+);
 
 /**
- * @route   GET /api/v1/emp/employees/:eid
- * @desc    Get one employee by ID
- * @status  200
+ * GET /api/v1/emp/employees/:eid
+ * Get an employee by ID
  */
-routerEmp.get("/employees/:eid", async (req, res) => {
-  try {
-    const { eid } = req.params;
-    const employee = await EmployeeModel.findById(eid);
+routerEmployee.get(
+  "/employees/:eid",
+  [
+    param("eid").isMongoId().withMessage("Invalid Employee ID"),
+  ],
+  handleValidationErrors,
+  async (req, res) => {
+    try {
+      const employee = await EmployeeModel.findById(req.params.eid);
+      if (!employee) {
+        return res.status(404).json({ status: false, message: "Employee not found" });
+      }
 
-    if (!employee) {
-      return res.status(404).json({ status: false, message: "Employee not found" });
+      res.status(200).json({ status: true, employee });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ status: false, message: "Server Error" });
     }
-
-    res.status(200).json({
-      status: true,
-      message: "Employee fetched successfully",
-      data: employee,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ status: false, message: "Server Error" });
   }
-});
+);
 
 /**
- * @route   PUT /api/v1/emp/employees/:eid
- * @desc    Update an employee by ID
- * @status  200
+ * PUT /api/v1/emp/employees/:eid
+ * Update an employee by ID
  */
-routerEmp.put("/employees/:eid", async (req, res) => {
-  try {
-    const { eid } = req.params;
+routerEmployee.put(
+  "/employees/:eid",
+  [
+    param("eid").isMongoId().withMessage("Invalid Employee ID"),
+    body("name").optional().notEmpty().withMessage("Name cannot be empty"),
+    body("position").optional().notEmpty().withMessage("Position cannot be empty"),
+    body("salary").optional().isNumeric().withMessage("Salary must be numeric"),
+    body("date_of_joining").optional().isDate().withMessage("Invalid date format (expected YYYY-MM-DD)"),
+  ],
+  handleValidationErrors,
+  async (req, res) => {
+    try {
+      const employee = await EmployeeModel.findByIdAndUpdate(
+        req.params.eid,
+        req.body,
+        { new: true }
+      );
 
-    const updatedEmployee = await EmployeeModel.findByIdAndUpdate(
-      eid,
-      { ...req.body, updated_at: new Date() },
-      { new: true, runValidators: true }
-    );
+      if (!employee) {
+        return res.status(404).json({ status: false, message: "Employee not found" });
+      }
 
-    if (!updatedEmployee) {
-      return res.status(404).json({ status: false, message: "Employee not found" });
+      res.status(200).json({
+        status: true,
+        message: "Employee updated successfully",
+        employee,
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ status: false, message: "Server Error" });
     }
-
-    res.status(200).json({
-      status: true,
-      message: "Employee updated successfully",
-      data: updatedEmployee,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ status: false, message: "Server Error" });
   }
-});
+);
 
 /**
- * @route   DELETE /api/v1/emp/employees?eid=xxx
- * @desc    Delete an employee by ID (query param)
- * @status  204
+ * DELETE /api/v1/emp/employees?eid=xxx
+ * Delete employee by query param
  */
-routerEmp.delete("/employees", async (req, res) => {
-  try {
-    const { eid } = req.query;
-    if (!eid) {
-      return res.status(400).json({ status: false, message: "Missing eid query parameter" });
+routerEmployee.delete(
+  "/employees",
+  [
+    query("eid").isMongoId().withMessage("Invalid Employee ID in query"),
+  ],
+  handleValidationErrors,
+  async (req, res) => {
+    try {
+      const { eid } = req.query;
+
+      const employee = await EmployeeModel.findByIdAndDelete(eid);
+      if (!employee) {
+        return res.status(404).json({ status: false, message: "Employee not found" });
+      }
+
+      res.status(204).send(); // No content on success
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ status: false, message: "Server Error" });
     }
-
-    const deletedEmployee = await EmployeeModel.findByIdAndDelete(eid);
-
-    if (!deletedEmployee) {
-      return res.status(404).json({ status: false, message: "Employee not found" });
-    }
-
-    res.status(204).send(); // 204 = no content
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ status: false, message: "Server Error" });
   }
-});
+);
 
-module.exports = routerEmp;
+module.exports = routerEmployee;
